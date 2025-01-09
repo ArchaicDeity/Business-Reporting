@@ -1,0 +1,4 @@
+/docs/
+/.runtime/
+*.sqlite
+*.sqlite-*
