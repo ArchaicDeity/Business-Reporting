@@ -37,3 +37,22 @@ A business reference is unique within its feed, so the same reference can appear
 `bin/setup.php` calls the single database initializer in `src/Database.php`. It applies the [version 1 schema](database/001-baseline.sql) and [demo fixture](database/demo.sql) in one transaction. A setup failure rolls back schema and seed changes. Setup also checks the SQLite application identifier and schema version before making changes.
 
 The fixture contains eight entries across two departments. January ledger entries total **$124.75**. Across both feeds, the ledger total less the statement total is **$23.00**.
+
+## CSV import preview
+
+After database setup, start the local preview and open `http://127.0.0.1:8080/`.
+
+```sh
+php -d upload_max_filesize=2M -d post_max_size=3M -d max_file_uploads=1 -S 127.0.0.1:8080 -t public
+```
+
+Select a feed and upload a fictional UTF-8 CSV. The [CSV preview reference](src/ImportPreview/README.md) documents the exact format, validation limits, and how duplicate and conflicting rows are classified.
+
+```csv
+reference,posted_date,department_code,amount
+A,2025-01-09,OPS,100.00
+B,2025-01-10,OPS,-20.25
+F,2025-01-12,SALES,25.00
+```
+
+For the seeded ledger, these rows show one exact duplicate, one conflict, and one ready record. Previewing leaves the reporting database untouched.

@@ -12,7 +12,7 @@ if ($argc > 2 || ($argc === 2 && $argv[1] === '')) {
 }
 
 umask(0077);
-$path = $argv[1] ?? dirname(__DIR__) . '/.runtime/reporting.sqlite';
+$path = $argv[1] ?? Database::DEFAULT_PATH;
 $directory = dirname($path);
 
 try {

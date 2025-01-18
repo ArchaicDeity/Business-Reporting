@@ -1,0 +1,49 @@
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    background: #f6f8fa;
+    color: #202b37;
+    font: 1rem/1.55 system-ui, sans-serif;
+}
+main { width: min(74rem, calc(100% - 2rem)); margin: 3rem auto; }
+h1, h2 { line-height: 1.2; }
+h1 { margin: 0 0 1.25rem; font-size: clamp(1.7rem, 5vw, 2.4rem); }
+h2 { margin: 0; font-size: 1.35rem; }
+form, section {
+    padding: clamp(1rem, 3vw, 1.5rem);
+    background: white;
+    border: 1px solid #d5dde6;
+    border-radius: .5rem;
+}
+form { display: grid; grid-template-columns: 10rem minmax(0, 1fr) auto; align-items: start; gap: 1rem; }
+label { display: block; margin-bottom: .375rem; font-weight: 650; }
+select, input, button { font: inherit; max-width: 100%; }
+select, input { display: block; width: 100%; min-height: 2.65rem; padding: .35rem .5rem; border: 1px solid #8493a3; border-radius: .3rem; background: white; }
+form p { margin: .375rem 0 0; font-size: .875rem; }
+button { min-height: 2.65rem; margin-top: 1.925rem; padding: .4rem .9rem; border: 0; border-radius: .3rem; color: white; background: #164e72; font-weight: 650; cursor: pointer; }
+:focus-visible { outline: 3px solid #145c96; outline-offset: 2px; }
+section, .error { margin-top: 1.5rem; }
+.error { padding: .75rem 1rem; background: #fff0ef; color: #771e1b; border-left: 4px solid #a23633; }
+.counts { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0; }
+.counts div { padding: .35rem .7rem; background: #edf2f6; border-radius: .3rem; }
+.counts dt, .counts dd { display: inline; }
+.counts dd { margin-left: .375rem; font-weight: 700; }
+.table-area { overflow: auto; }
+table { width: 100%; min-width: 46rem; text-align: left; border-collapse: collapse; }
+th, td { padding: .6rem .5rem; vertical-align: top; border-bottom: 1px solid #dde4eb; }
+thead { background: #edf2f6; }
+td ul { padding-left: 1.05rem; margin: 0; }
+td:nth-child(2) { overflow-wrap: anywhere; }
+td:nth-child(3), td:nth-child(6) { white-space: nowrap; }
+td:nth-child(5) { text-align: right; font-variant-numeric: tabular-nums; }
+.status { display: inline-block; padding: .125rem .35rem; border-radius: .25rem; font-weight: 650; }
+.ready { background: #e6f3ed; color: #254836; }
+.duplicate { background: #e9f0f8; color: #223f5c; }
+.conflict { background: #fff0d6; color: #62420d; }
+.invalid { background: #fff0ef; color: #771e1b; }
+
+@media (max-width: 41rem) {
+    main { margin-block: 1.25rem; }
+    form { grid-template-columns: minmax(0, 1fr); }
+    button { justify-self: start; margin-top: 0; }
+}

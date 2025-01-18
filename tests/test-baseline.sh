@@ -23,6 +23,10 @@ php -l bin/setup.php
 php -l src/Database.php
 php -l tests/database_test.php
 php tests/database_test.php
+for file in public/index.php src/ReportingValues.php src/ImportPreview/*.php tests/import_preview_test.php; do
+    php -l "$file"
+done
+php tests/import_preview_test.php
 
 scratch=$(mktemp -d)
 trap 'rm -rf -- "$scratch"' EXIT
