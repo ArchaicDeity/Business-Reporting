@@ -2,11 +2,10 @@
 
 declare(strict_types=1);
 
-$escape = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-$dollars = static function (int $cents): string {
-    $absolute = abs($cents);
-    return ($cents < 0 ? '-' : '') . intdiv($absolute, 100) . '.' . sprintf('%02d', $absolute % 100);
-};
+use BusinessReporting\ReportingValues;
+
+$escape = static fn (string $text): string => htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+$dollars = ReportingValues::decimal(...);
 
 $labels = ['ready' => 'Ready', 'duplicate' => 'Exact duplicate', 'conflict' => 'Conflict', 'invalid' => 'Invalid'];
 $counts = array_fill_keys(array_keys($labels), 0);
@@ -25,7 +24,8 @@ foreach ($rows ?? [] as $row) {
 <body>
 <main>
     <h1>CSV import preview</h1>
-    <form method="post" enctype="multipart/form-data" action="/">
+    <form method="post" enctype="multipart/form-data" action="/?page=import">
+        <input type="hidden" name="csrf" value="<?= $escape($csrf ?? '') ?>">
         <div>
             <label for="feed">Feed</label>
             <select name="feed" id="feed">
@@ -43,6 +43,13 @@ foreach ($rows ?? [] as $row) {
 
     <?php if ($error !== null): ?>
         <p class="error" role="alert"><?= $escape($error) ?></p>
+    <?php endif ?>
+
+    <?php if ($receipt !== null): ?>
+        <section aria-labelledby="receipt">
+            <h2 id="receipt">Import complete</h2>
+            <p>Batch <?= (int) $receipt['id'] ?> · <?= (int) $receipt['inserted_count'] ?> saved · <?= (int) $receipt['duplicate_count'] ?> duplicates skipped</p>
+        </section>
     <?php endif ?>
 
     <?php if ($rows !== null): ?>
@@ -85,6 +92,16 @@ foreach ($rows ?? [] as $row) {
                     </tbody>
                 </table>
             </div>
+            <?php if ($reviewToken !== null): ?>
+                <form class="confirm" method="post" action="/?page=import">
+                    <input type="hidden" name="csrf" value="<?= $escape($csrf ?? '') ?>">
+                    <input type="hidden" name="action" value="confirm">
+                    <input type="hidden" name="review" value="<?= $escape($reviewToken) ?>">
+                    <button type="submit">Confirm import</button>
+                </form>
+            <?php else: ?>
+                <p>Correct the invalid or conflicting records and preview the file again.</p>
+            <?php endif ?>
         </section>
     <?php endif ?>
 </main>

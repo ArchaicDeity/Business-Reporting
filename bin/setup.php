@@ -22,7 +22,7 @@ try {
 
     $database = Database::connect($path);
     $created = Database::initialize($database);
-    $status = $created ? 'Demo database initialized' : 'Demo database already initialized';
+    $status = $created ? 'Demo database initialized' : 'Demo database ready';
     printf("%s: %s\n", $status, $path);
 } catch (Throwable $error) {
     fprintf(STDERR, "Database setup failed: %s\n", $error->getMessage());

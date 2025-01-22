@@ -13,13 +13,15 @@ final class Database
 {
     public const DEFAULT_PATH = __DIR__ . '/../.runtime/reporting.sqlite';
     private const APPLICATION_ID = 0x42525231;
-    private const SCHEMA_VERSION = 1;
+    private const SCHEMA_VERSION = 2;
 
-    public static function connect(string $path, bool $readOnly = false): PDO
+    public static function connect(string $path, bool $readOnly = false, bool $mustExist = false): PDO
     {
         $options = [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION];
         if ($readOnly) {
             $options[PDO::SQLITE_ATTR_OPEN_FLAGS] = PDO::SQLITE_OPEN_READONLY;
+        } elseif ($mustExist) {
+            $options[PDO::SQLITE_ATTR_OPEN_FLAGS] = PDO::SQLITE_OPEN_READWRITE;
         }
         $database = new PDO('sqlite:' . $path, options: $options);
         $database->exec('PRAGMA foreign_keys = ON');
@@ -33,13 +35,25 @@ final class Database
 
     public static function initialize(PDO $database): bool
     {
+        return self::write($database, static fn (): bool => self::initializeIfNeeded($database));
+    }
+
+    public static function requireCurrentSchema(PDO $database): void
+    {
+        if (self::schemaIdentity($database) !== [self::APPLICATION_ID, self::SCHEMA_VERSION]) {
+            throw new \DomainException('Run database setup before confirming an import.');
+        }
+    }
+
+    public static function write(PDO $database, callable $operation): mixed
+    {
         $database->exec('BEGIN IMMEDIATE');
 
         try {
-            $created = self::initializeIfEmpty($database);
+            $result = $operation();
             $database->exec('COMMIT');
 
-            return $created;
+            return $result;
         } catch (Throwable $error) {
             try {
                 $database->exec('ROLLBACK');
@@ -51,12 +65,16 @@ final class Database
         }
     }
 
-    private static function initializeIfEmpty(PDO $database): bool
+    private static function initializeIfNeeded(PDO $database): bool
     {
-        $id = (int) $database->query('PRAGMA application_id')->fetchColumn();
-        $version = (int) $database->query('PRAGMA user_version')->fetchColumn();
+        [$id, $version] = self::schemaIdentity($database);
 
         if ($id === self::APPLICATION_ID && $version === self::SCHEMA_VERSION) {
+            return false;
+        }
+
+        if ($id === self::APPLICATION_ID && $version === 1) {
+            self::upgradeToVersionTwo($database);
             return false;
         }
 
@@ -72,9 +90,23 @@ final class Database
         self::executeSqlFile($database, '001-baseline.sql');
         self::executeSqlFile($database, 'demo.sql');
         $database->exec('PRAGMA application_id = ' . self::APPLICATION_ID);
-        $database->exec('PRAGMA user_version = ' . self::SCHEMA_VERSION);
+        self::upgradeToVersionTwo($database);
 
         return true;
+    }
+
+    private static function schemaIdentity(PDO $database): array
+    {
+        return [
+            (int) $database->query('PRAGMA application_id')->fetchColumn(),
+            (int) $database->query('PRAGMA user_version')->fetchColumn(),
+        ];
+    }
+
+    private static function upgradeToVersionTwo(PDO $database): void
+    {
+        self::executeSqlFile($database, '002-confirmation.sql');
+        $database->exec('PRAGMA user_version = ' . self::SCHEMA_VERSION);
     }
 
     private static function executeSqlFile(PDO $database, string $name): void

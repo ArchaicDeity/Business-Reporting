@@ -64,7 +64,7 @@ $insert([1, 'ledger', 'F', 6, '2024-02-29', 1, 999999999]);
 same(false, Database::initialize($database), 'Repeated setup skips seeding');
 same(9, $database->query('SELECT COUNT(*) FROM source_entries')->fetchColumn(), 'Repeated setup preserves changes');
 
-$database->exec('PRAGMA user_version = 2');
+$database->exec('PRAGMA user_version = 3');
 rejects(fn () => Database::initialize($database), 'Unsupported reporting database schema version');
 same(9, $database->query('SELECT COUNT(*) FROM source_entries')->fetchColumn(), 'Unsupported version preserves entries');
 

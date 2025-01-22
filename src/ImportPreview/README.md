@@ -1,6 +1,6 @@
 # CSV import preview
 
-The local form posts to [the PHP entry point](../../public/index.php). It accepts a ledger or statement file and returns row outcomes in the same response. PHP owns the temporary upload during the request. The preview neither stores the upload nor creates a session or import batch.
+The local form accepts a ledger or statement file and returns row outcomes in the same response. PHP owns the temporary upload during the request. An eligible preview stores only normalized rows in the browser's server-side session and expires after 20 minutes. Previewing leaves the reporting database untouched.
 
 ## File contract
 
@@ -21,3 +21,9 @@ The local form posts to [the PHP entry point](../../public/index.php). It accept
 [CsvRecords](CsvRecords.php) owns CSV quoting and logical record boundaries. [RowValidation](RowValidation.php) normalizes and validates fields. [Preview](Preview.php) reads departments and relevant references in one SQLite snapshot and classifies rows. The HTTP caller opens SQLite with the read-only flag and query-only mode. A missing database is an error and remains missing.
 
 The regression suite covers parsing, exact amount conversion, database and in-file comparisons, and an actual multipart POST that verifies reporting database bytes remain unchanged. Use fictional files only and run on loopback.
+
+## Confirm an import
+
+[ConfirmImport](ConfirmImport.php) uses the current session's reviewed records. Invalid or conflicting files cannot be confirmed. SQLite obtains the write lock before checking for an existing receipt and reclassifying the records. If a department or reviewed outcome changed, preview the file again. The batch receipt and all ready records are written in one transaction. Exact duplicates are skipped, including all-duplicate files, which get a zero-insert receipt. Retrying the same confirmation within the session and review window returns the original receipt.
+
+The database allows up to 100,000 records per feed. Run setup to upgrade a version 1 database before confirming. The upgrade preserves existing entries and never replays the seeds.

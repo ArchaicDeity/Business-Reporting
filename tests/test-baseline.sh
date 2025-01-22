@@ -3,14 +3,24 @@ set -eu
 
 cd "$(dirname "$0")/.."
 
-if [ "$#" -eq 1 ] && [ "$1" = "--container" ]; then
+if [ "$#" -gt 0 ] && [ "$1" = "--container" ]; then
+    shift
     exec podman run --rm --pull=never --network=none --memory=256m \
         --security-opt label=disable -v "$PWD:/app:ro" -w /app \
-        docker.io/library/php:8.3-cli-bookworm sh tests/test-baseline.sh
+        docker.io/library/php:8.3-cli-bookworm sh tests/test-baseline.sh "$@"
+fi
+
+scratch=$(mktemp -d)
+trap 'rm -rf -- "$scratch"' EXIT
+
+if [ "$#" -eq 1 ] && [ "$1" = "--upload-safeguard" ]; then
+    php tests/import_preview_http_test.php "$scratch"
+    php tests/import_confirmation_test.php "$scratch"
+    exit
 fi
 
 if [ "$#" -ne 0 ]; then
-    echo "Usage: sh tests/test-baseline.sh [--container]" >&2
+    echo "Usage: sh tests/test-baseline.sh [--container] [--upload-safeguard]" >&2
     exit 2
 fi
 
@@ -22,14 +32,14 @@ echo "PHP ", PHP_VERSION, " with SQLite ", (new PDO("sqlite::memory:"))->query("
 php -l bin/setup.php
 php -l src/Database.php
 php -l tests/database_test.php
-php tests/database_test.php
-for file in public/index.php src/ReportingValues.php src/ImportPreview/*.php tests/import_preview_test.php; do
+for file in public/index.php src/*.php src/ImportPreview/*.php tests/*.php; do
     php -l "$file"
 done
+php tests/database_test.php
 php tests/import_preview_test.php
+php tests/import_preview_http_test.php "$scratch"
+php tests/import_confirmation_test.php "$scratch"
 
-scratch=$(mktemp -d)
-trap 'rm -rf -- "$scratch"' EXIT
 php bin/setup.php "$scratch/reporting.sqlite"
 php bin/setup.php "$scratch/reporting.sqlite"
 php -r '$db = new PDO("sqlite:" . $argv[1]);

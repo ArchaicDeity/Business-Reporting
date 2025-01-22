@@ -1,6 +1,6 @@
 # Business Reporting & Reconciliation
 
-A PHP and SQLite portfolio project for fictional business reporting. The baseline sets up a local database with separate ledger and statement entries.
+A local PHP and SQLite application for previewing and confirming fictional ledger and statement imports.
 
 ## Setup
 
@@ -24,17 +24,26 @@ With Docker, use `docker` and omit `--userns=keep-id`. On a host without SELinux
 
 With the PHP image already cached in Podman, run `sh tests/test-baseline.sh --container` to run the full suite in a disposable container.
 
+To run the application in Podman with a persistent local database, start a loopback-only server from the repository root.
+
+```sh
+podman run --rm -p 127.0.0.1:8080:8080 -v "$PWD:/app:ro,Z" \
+  -v business-reporting-data:/data -e REPORTING_DATABASE=/data/reporting.sqlite \
+  -w /app docker.io/library/php:8.3-cli-bookworm \
+  sh -ec 'php bin/setup.php "$REPORTING_DATABASE"; exec php -d upload_max_filesize=2M -d post_max_size=3M -d max_file_uploads=1 -S 0.0.0.0:8080 -t public'
+```
+
 ## Database
 
 | Table | Responsibility |
 | --- | --- |
 | `departments` | A unique code and display name for each department. |
-| `import_batches` | Identifies the ledger or statement batch an entry came from. |
+| `import_batches` | Identifies each source batch and holds the confirmation timestamp, counts, and unique retry token for confirmed imports. |
 | `source_entries` | A dated department entry with a batch, feed, source record number, business reference, and a signed amount in USD cents. |
 
 A business reference is unique within its feed, so the same reference can appear once in each feed. Foreign keys require a valid department and a batch from the same feed. The schema checks canonical references, calendar dates, and the permitted integer amount range. The index on feed, date and department supports reporting filters.
 
-`bin/setup.php` calls the single database initializer in `src/Database.php`. It applies the [version 1 schema](database/001-baseline.sql) and [demo fixture](database/demo.sql) in one transaction. A setup failure rolls back schema and seed changes. Setup also checks the SQLite application identifier and schema version before making changes.
+`bin/setup.php` calls the database initializer in `src/Database.php`. A fresh setup applies the [baseline schema](database/001-baseline.sql), [demo fixture](database/demo.sql), and [confirmation migration](database/002-confirmation.sql) in one transaction. Back up an existing database before upgrading. Setup upgrades version 1 without reseeding and rolls back failed schema changes. To return to version 1, restore the pre-upgrade backup.
 
 The fixture contains eight entries across two departments. January ledger entries total **$124.75**. Across both feeds, the ledger total less the statement total is **$23.00**.
 
@@ -56,3 +65,5 @@ F,2025-01-12,SALES,25.00
 ```
 
 For the seeded ledger, these rows show one exact duplicate, one conflict, and one ready record. Previewing leaves the reporting database untouched.
+
+Remove the conflicting B row and preview again to confirm one insert and skip one duplicate. Confirmation checks the current database and saves the reviewed batch in a single transaction. An eligible preview expires after 20 minutes.
