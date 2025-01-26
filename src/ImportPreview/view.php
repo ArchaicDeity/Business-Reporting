@@ -2,9 +2,10 @@
 
 declare(strict_types=1);
 
+use BusinessReporting\Layout;
 use BusinessReporting\ReportingValues;
 
-$escape = static fn (string $text): string => htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+$escape = Layout::escape(...);
 $dollars = ReportingValues::decimal(...);
 
 $labels = ['ready' => 'Ready', 'duplicate' => 'Exact duplicate', 'conflict' => 'Conflict', 'invalid' => 'Invalid'];
@@ -12,18 +13,8 @@ $counts = array_fill_keys(array_keys($labels), 0);
 foreach ($rows ?? [] as $row) {
     $counts[$row['status']]++;
 }
+Layout::open('CSV import preview', 'import');
 ?>
-<!doctype html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>CSV import preview</title>
-    <link rel="stylesheet" href="/import-preview.css">
-</head>
-<body>
-<main>
-    <h1>CSV import preview</h1>
     <form method="post" enctype="multipart/form-data" action="/?page=import">
         <input type="hidden" name="csrf" value="<?= $escape($csrf ?? '') ?>">
         <div>
@@ -104,6 +95,4 @@ foreach ($rows ?? [] as $row) {
             <?php endif ?>
         </section>
     <?php endif ?>
-</main>
-</body>
-</html>
+<?php Layout::close(); ?>

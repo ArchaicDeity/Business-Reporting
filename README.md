@@ -67,3 +67,7 @@ F,2025-01-12,SALES,25.00
 For the seeded ledger, these rows show one exact duplicate, one conflict, and one ready record. Previewing leaves the reporting database untouched.
 
 Remove the conflicting B row and preview again to confirm one insert and skip one duplicate. Confirmation checks the current database and saves the reviewed batch in a single transaction. An eligible preview expires after 20 minutes.
+
+## Ledger reports
+
+The dashboard opens with ledger totals grouped by month and department. Apply inclusive date and department filters, open a monthly group, or select a business reference to inspect the source entry and batch.

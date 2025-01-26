@@ -32,13 +32,15 @@ echo "PHP ", PHP_VERSION, " with SQLite ", (new PDO("sqlite::memory:"))->query("
 php -l bin/setup.php
 php -l src/Database.php
 php -l tests/database_test.php
-for file in public/index.php src/*.php src/ImportPreview/*.php tests/*.php; do
+for file in public/index.php src/*.php src/ImportPreview/*.php src/Reporting/*.php tests/*.php; do
     php -l "$file"
 done
 php tests/database_test.php
 php tests/import_preview_test.php
 php tests/import_preview_http_test.php "$scratch"
 php tests/import_confirmation_test.php "$scratch"
+php tests/reporting_test.php "$scratch"
+php tests/reporting_http_test.php "$scratch"
 
 php bin/setup.php "$scratch/reporting.sqlite"
 php bin/setup.php "$scratch/reporting.sqlite"
