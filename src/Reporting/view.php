@@ -34,7 +34,7 @@ if ($error !== null): ?>
             <a href="<?= $escape(Layout::url($page, array_diff_key($filters->query(), ['month' => true]))) ?>">Show all months</a>
         <?php endif ?>
     </div>
-    <?php require __DIR__ . '/ledger.php'; ?>
+    <?php require $reconcile ? __DIR__ . '/reconciliation.php' : __DIR__ . '/ledger.php'; ?>
     <?php if ($pages > 1): ?>
         <nav class="pagination" aria-label="Result pages">
             <?php if ($current > 1): ?>

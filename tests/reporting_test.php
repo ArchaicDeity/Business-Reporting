@@ -45,5 +45,16 @@ equals([], Reports::groups($database, $empty), 'Empty report');
 equals('statement', Reports::entry($database, 5)['feed'], 'Source record drill-down');
 equals(null, Reports::entry($database, 99), 'Missing source record');
 
+$reconciliation = Reconciliation::rows($database, $all, 50);
+equals(['matched', 'mismatch', 'ledger-only', 'statement-only', 'mismatch'], array_column($reconciliation, 'status'), 'Fixture classifications');
+equals([0, -500, 4000, -1200, 0], array_column($reconciliation, 'variance_cents'), 'Exact pair variances');
+equals(2300, array_sum(array_column(Reconciliation::totals($database, $all), 'cents')), 'Net variance');
+equals('Date, Department', Reconciliation::differences($reconciliation[4]), 'Zero-variance mismatch remains visible');
+$janOps = Filters::read(['to' => '2025-01-31', 'department' => 'OPS'], $departments, false);
+equals(['A', 'B', 'E'], array_column(Reconciliation::rows($database, $janOps, 50), 'reference'), 'Pairs are included by either side');
+$crossScope = Filters::read(['from' => '2025-02-01', 'department' => 'OPS'], $departments, false);
+equals([], Reconciliation::rows($database, $crossScope, 50), 'All predicates must match the same side');
 rejection(fn () => Filters::read(['from' => '2025-02-29'], $departments, true), InvalidArgumentException::class);
-echo "Ledger reporting accuracy checks passed.\n";
+rejection(fn () => Filters::read(['department' => ['OPS']], $departments, true), InvalidArgumentException::class);
+
+echo "Reporting and reconciliation accuracy checks passed.\n";

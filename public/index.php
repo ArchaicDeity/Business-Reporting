@@ -20,7 +20,7 @@ header('Referrer-Policy: no-referrer');
 
 $method = $_SERVER['REQUEST_METHOD'];
 $page = $_GET['page'] ?? 'report';
-if (!in_array($page, ['report', 'import', 'entry'], true)) {
+if (!in_array($page, ['report', 'reconciliation', 'import', 'entry'], true)) {
     http_response_code(404);
     Layout::open('Page not found', '');
     Layout::close();

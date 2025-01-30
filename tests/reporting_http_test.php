@@ -18,6 +18,7 @@ withReportingServer($path, static function (string $url) use ($argv): void {
     responseHas(request($url . '?page=entry&id=3'), 200, 'Source record C', 'Import batch', 'CSV record');
     responseHas(request($url . '?page=entry&id=9000'), 404, 'Entry not found');
     responseHas(request($url . '?page=report&from=2025-02-30'), 422, 'Enter valid dates');
+    responseHas(request($url . '?page=reconciliation'), 200, 'Ledger and statement comparison', '23.00', 'Date, Department');
 
 });
 

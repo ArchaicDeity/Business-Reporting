@@ -9,3 +9,5 @@ table small { display: block; }
 .entry-details { display: grid; grid-template-columns: max-content 1fr; gap: .5rem 1rem; }
 .entry-details dd { margin: 0; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.matched { background: #e6f3ed; color: #254836; }
+.mismatch, .ledger-only, .statement-only { background: #fff0d6; color: #62420d; }

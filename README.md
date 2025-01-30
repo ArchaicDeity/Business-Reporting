@@ -71,3 +71,7 @@ Remove the conflicting B row and preview again to confirm one insert and skip on
 ## Ledger reports
 
 The dashboard opens with ledger totals grouped by month and department. Apply inclusive date and department filters, open a monthly group, or select a business reference to inspect the source entry and batch.
+
+## Reconciliation
+
+Open Reconciliation to see matches, entries missing from one feed, or differences in date, department, and amount. Variance is ledger less statement, in USD.

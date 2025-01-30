@@ -24,7 +24,7 @@ final class Layout
             . '<title>' . $title . '</title><link rel="stylesheet" href="/import-preview.css">'
             . '<link rel="stylesheet" href="/reporting.css"></head><body>'
             . '<header class="app-header"><nav aria-label="Main navigation">';
-        foreach (['report' => 'Reports', 'import' => 'Import CSV'] as $route => $label) {
+        foreach (['report' => 'Reports', 'reconciliation' => 'Reconciliation', 'import' => 'Import CSV'] as $route => $label) {
             $current = $route === $page ? ' aria-current="page"' : '';
             echo '<a href="' . self::escape(self::url($route)) . '"' . $current . '>' . $label . '</a>';
         }

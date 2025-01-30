@@ -12,6 +12,7 @@ use RuntimeException;
 
 require_once __DIR__ . '/Filters.php';
 require_once __DIR__ . '/Reports.php';
+require_once __DIR__ . '/Reconciliation.php';
 
 final class ReportPage
 {
@@ -19,7 +20,8 @@ final class ReportPage
 
     public static function show(string $path, string $page, array $input): void
     {
-        $title = 'Business reports';
+        $reconcile = $page === 'reconciliation';
+        $title = $reconcile ? 'Reconciliation' : 'Business reports';
         $error = null;
 
         try {
@@ -28,8 +30,8 @@ final class ReportPage
 
             try {
                 $departments = Filters::departments($database);
-                $filters = Filters::read($input, $departments, true);
-                [$groups, $rows, $records, $cents, $current, $pages] = self::pageData($database, $filters);
+                $filters = Filters::read($input, $departments, !$reconcile);
+                [$groups, $rows, $records, $cents, $current, $pages] = self::pageData($database, $filters, $reconcile);
             } finally {
                 $database->rollBack();
             }
@@ -64,15 +66,17 @@ final class ReportPage
         require __DIR__ . '/entry.php';
     }
 
-    private static function pageData(PDO $database, Filters $filters): array
+    private static function pageData(PDO $database, Filters $filters, bool $reconcile): array
     {
-        $groups = Reports::groups($database, $filters);
+        $groups = $reconcile ? Reconciliation::totals($database, $filters) : Reports::groups($database, $filters);
         $records = array_sum(array_column($groups, 'records'));
         $cents = array_sum(array_column($groups, 'cents'));
         $pages = max(1, intdiv($records + self::PAGE_SIZE - 1, self::PAGE_SIZE));
         $current = min($filters->page, $pages);
         $offset = ($current - 1) * self::PAGE_SIZE;
-        $rows = Reports::rows($database, $filters, self::PAGE_SIZE, $offset);
+        $rows = $reconcile
+            ? Reconciliation::rows($database, $filters, self::PAGE_SIZE, $offset)
+            : Reports::rows($database, $filters, self::PAGE_SIZE, $offset);
         return [$groups, $rows, $records, $cents, $current, $pages];
     }
 }
