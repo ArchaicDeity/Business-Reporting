@@ -7,12 +7,15 @@ namespace BusinessReporting\Reporting;
 use BusinessReporting\Database;
 use BusinessReporting\Layout;
 use InvalidArgumentException;
+use LengthException;
 use PDO;
 use RuntimeException;
 
 require_once __DIR__ . '/Filters.php';
 require_once __DIR__ . '/Reports.php';
 require_once __DIR__ . '/Reconciliation.php';
+require_once __DIR__ . '/Export.php';
+require_once __DIR__ . '/Xlsx.php';
 
 final class ReportPage
 {
@@ -31,13 +34,26 @@ final class ReportPage
             try {
                 $departments = Filters::departments($database);
                 $filters = Filters::read($input, $departments, !$reconcile);
-                [$groups, $rows, $records, $cents, $current, $pages] = self::pageData($database, $filters, $reconcile);
+                $export = ($input['export'] ?? null) === 'xlsx';
+
+                if ($export) {
+                    $sheets = Export::sheets($database, $filters, $reconcile);
+                } else {
+                    [$groups, $rows, $records, $cents, $current, $pages] = self::pageData($database, $filters, $reconcile);
+                }
             } finally {
                 $database->rollBack();
             }
 
+            if ($export) {
+                self::download(Xlsx::build($sheets), $reconcile ? 'reconciliation.xlsx' : 'ledger-report.xlsx');
+                return;
+            }
         } catch (InvalidArgumentException $issue) {
             http_response_code(422);
+            $error = $issue->getMessage();
+        } catch (LengthException $issue) {
+            http_response_code(413);
             $error = $issue->getMessage();
         } catch (RuntimeException) {
             http_response_code(503);
@@ -78,5 +94,13 @@ final class ReportPage
             ? Reconciliation::rows($database, $filters, self::PAGE_SIZE, $offset)
             : Reports::rows($database, $filters, self::PAGE_SIZE, $offset);
         return [$groups, $rows, $records, $cents, $current, $pages];
+    }
+
+    private static function download(string $data, string $name): void
+    {
+        header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        header('Content-Disposition: attachment; filename="' . $name . '"');
+        header('Content-Length: ' . strlen($data));
+        echo $data;
     }
 }

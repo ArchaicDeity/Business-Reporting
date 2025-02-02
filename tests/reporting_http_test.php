@@ -14,12 +14,24 @@ $before = hash_file('sha256', $path);
 withReportingServer($path, static function (string $url) use ($argv): void {
     responseHas(request($url), 200, 'Business reports', '124.75', 'Monthly department totals', 'Ledger entries');
     $filtered = $url . '?page=report&from=2025-01-11&to=2025-01-11&department=SALES';
-    responseHas(request($filtered), 200, '40.00', 'Sales');
+    responseHas(request($filtered), 200, '40.00', 'Sales', 'Download Excel');
     responseHas(request($url . '?page=entry&id=3'), 200, 'Source record C', 'Import batch', 'CSV record');
     responseHas(request($url . '?page=entry&id=9000'), 404, 'Entry not found');
     responseHas(request($url . '?page=report&from=2025-02-30'), 422, 'Enter valid dates');
     responseHas(request($url . '?page=reconciliation'), 200, 'Ledger and statement comparison', '23.00', 'Date, Department');
 
+    $exports = [
+        'ledger-report.xlsx' => $filtered . '&export=xlsx',
+        'reconciliation.xlsx' => $url . '?page=reconciliation&department=OPS&to=2025-01-31&export=xlsx',
+    ];
+    foreach ($exports as $name => $endpoint) {
+        [$headers, $body] = request($endpoint);
+        verify(str_contains($headers, ' 200 '), 'Workbook download failed: ' . $body);
+        verify(str_contains($headers, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'), 'Workbook MIME type');
+        verify(str_contains($headers, 'filename="' . $name . '"'), 'Workbook filename');
+        verify(str_starts_with($body, "PK\x03\x04"), 'Workbook is a ZIP package');
+        file_put_contents($argv[1] . '/' . $name, $body);
+    }
 });
 
 verify(hash_file('sha256', $path) === $before, 'Viewing and exporting changed reporting data.');

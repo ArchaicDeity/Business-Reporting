@@ -33,6 +33,7 @@ if ($error !== null): ?>
             <span>Month: <?= $escape($filters->month) ?></span>
             <a href="<?= $escape(Layout::url($page, array_diff_key($filters->query(), ['month' => true]))) ?>">Show all months</a>
         <?php endif ?>
+        <a class="download" href="<?= $escape(Layout::url($page, $filters->query() + ['export' => 'xlsx'])) ?>">Download Excel</a>
     </div>
     <?php require $reconcile ? __DIR__ . '/reconciliation.php' : __DIR__ . '/ledger.php'; ?>
     <?php if ($pages > 1): ?>

@@ -75,3 +75,7 @@ The dashboard opens with ledger totals grouped by month and department. Apply in
 ## Reconciliation
 
 Open Reconciliation to see matches, entries missing from one feed, or differences in date, department, and amount. Variance is ledger less statement, in USD.
+
+## Excel export
+
+Use the download action on the report or reconciliation view to export the current filters. A workbook includes the summary and up to 10,000 detail records. Excel export requires Phar and XMLWriter.
