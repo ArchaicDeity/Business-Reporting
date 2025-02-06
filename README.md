@@ -1,10 +1,10 @@
 # Business Reporting & Reconciliation
 
-A local PHP and SQLite application for previewing and confirming fictional ledger and statement imports.
+A local PHP and SQLite application for fictional business reporting. Preview and confirm ledger and statement imports, filter and drill into ledger totals, reconcile the two feeds, and download Excel workbooks.
 
 ## Setup
 
-Requires PHP 8.3 with `pdo_sqlite` and SQLite 3.37 or later.
+Requires PHP 8.3 with `pdo_sqlite`, Phar, and XMLWriter, and SQLite 3.37 or later.
 
 ```sh
 php bin/setup.php
@@ -68,14 +68,14 @@ For the seeded ledger, these rows show one exact duplicate, one conflict, and on
 
 Remove the conflicting B row and preview again to confirm one insert and skip one duplicate. Confirmation checks the current database and saves the reviewed batch in a single transaction. An eligible preview expires after 20 minutes.
 
-## Ledger reports
+## Reports and reconciliation
 
-The dashboard opens with ledger totals grouped by month and department. Apply inclusive date and department filters, open a monthly group, or select a business reference to inspect the source entry and batch.
+Open the dashboard at `http://127.0.0.1:8080/`. Filter by date and department, open a monthly ledger group, or select a reference to inspect its source record. Reconciliation compares the saved ledger and statement feeds and shows differences or entries missing from one side. Download Excel from either view to export the current filters.
 
-## Reconciliation
+For the seeded data, reconciliation shows one matched pair, two mismatches, one ledger-only entry, and one statement-only entry. Reference E has zero monetary variance but differs in date and department.
 
-Open Reconciliation to see matches, entries missing from one feed, or differences in date, department, and amount. Variance is ledger less statement, in USD.
+## Architecture and verification
 
-## Excel export
+The HTTP entry point routes to the [import feature](src/ImportPreview/README.md) or the [reporting feature](src/Reporting/README.md). The database module owns transaction setup and schema upgrades. Confirmation is the only workflow that writes reporting entries. Report queries and workbook exports open SQLite read-only, and the browser serves only files in `public/`.
 
-Use the download action on the report or reconciliation view to export the current filters. A workbook includes the summary and up to 10,000 detail records. Excel export requires Phar and XMLWriter.
+`sh tests/test-baseline.sh` runs schema, migration, preview, confirmation, totals, reconciliation, HTTP, and workbook checks against disposable fixtures. The tests cover stale reviews, concurrent retries, transaction rollback, unchanged read-only data, and workbook cell types.
