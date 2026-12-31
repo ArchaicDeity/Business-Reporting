@@ -8,6 +8,12 @@ use PDO;
 
 final class Reports
 {
+    public static function latestDate(PDO $database): ?string
+    {
+        $date = $database->query("SELECT posted_date FROM source_entries WHERE feed = 'ledger' ORDER BY posted_date DESC LIMIT 1")->fetchColumn();
+        return $date === false ? null : $date;
+    }
+
     public static function groups(PDO $database, Filters $filters): array
     {
         [$predicate, $parameters] = $filters->predicate();
@@ -23,10 +29,16 @@ final class Reports
     public static function rows(PDO $database, Filters $filters, int $limit, int $offset = 0): array
     {
         [$predicate, $parameters] = $filters->predicate();
+        $order = match ($filters->sort) {
+            'oldest' => 'e.posted_date',
+            'highest' => 'e.amount_cents DESC, e.posted_date DESC',
+            'lowest' => 'e.amount_cents, e.posted_date DESC',
+            default => 'e.posted_date DESC',
+        };
         $query = $database->prepare(
             "SELECT e.id, e.reference, e.posted_date, d.code, e.amount_cents, e.batch_id, e.source_record"
             . " FROM source_entries e JOIN departments d ON d.id = e.department_id WHERE e.feed = 'ledger'"
-            . $predicate . ' ORDER BY e.posted_date DESC, e.reference LIMIT ? OFFSET ?'
+            . $predicate . ' ORDER BY ' . $order . ', e.reference LIMIT ? OFFSET ?'
         );
         $query->execute([...$parameters, $limit, $offset]);
         return $query->fetchAll(PDO::FETCH_ASSOC);

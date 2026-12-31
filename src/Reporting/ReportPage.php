@@ -40,6 +40,7 @@ final class ReportPage
                     $sheets = Export::sheets($database, $filters, $reconcile);
                 } else {
                     [$groups, $rows, $records, $cents, $current, $pages] = self::pageData($database, $filters, $reconcile);
+                    $latestDate = $reconcile ? null : Reports::latestDate($database);
                 }
             } finally {
                 $database->rollBack();

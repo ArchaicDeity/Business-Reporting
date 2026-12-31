@@ -1,7 +1,18 @@
-.app-header { background: #fff; border-bottom: 1px solid #d5dde6; }
-.app-header nav { display: flex; gap: .5rem; flex-wrap: wrap; width: min(74rem, calc(100% - 2rem)); margin-inline: auto; padding-block: .75rem; }
-.app-header a { padding: .45rem .7rem; border-radius: .25rem; color: #21445e; text-decoration: none; font-weight: 650; }
-.app-header a[aria-current] { background: #e1eef7; color: #153f62; }
+.app-header { background: #162f29; color: #f1f7f3; }
+.app-header-inner {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .3rem 1.4rem;
+    width: min(80rem, calc(100% - 2rem));
+    margin-inline: auto;
+    padding-block: .65rem;
+}
+.app-name { font-size: .94rem; font-weight: 680; letter-spacing: .01em; }
+.app-header nav { display: flex; gap: .25rem; flex-wrap: wrap; }
+.app-header a { padding: .38rem .65rem; border-radius: .32rem; color: #d5e5dd; text-decoration: none; font-size: .9rem; font-weight: 600; }
+.app-header a:hover, .app-header a[aria-current] { background: #2b493f; color: #fff; }
+.app-header a:focus-visible { outline-color: #d3f1e0; }
 a { color: #145481; text-underline-offset: .16em; }
 .report-filters { grid-template-columns: repeat(2, minmax(8rem, 1fr)) minmax(9rem, 1.25fr) auto; }
 .form-actions { display: flex; align-items: center; gap: .75rem; margin-top: 1.925rem; }
@@ -25,6 +36,8 @@ table small { display: block; white-space: nowrap; }
     .report-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 30rem) {
+    .app-header nav { flex-basis: 100%; }
+    .app-header a { display: inline-flex; align-items: center; min-height: 2.5rem; padding-inline: .4rem; }
     .report-filters { grid-template-columns: minmax(0, 1fr); }
     .form-actions { margin-top: 0; }
 }

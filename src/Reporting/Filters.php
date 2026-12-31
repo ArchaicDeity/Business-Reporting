@@ -13,15 +13,24 @@ require_once dirname(__DIR__) . '/ReportingValues.php';
 
 final readonly class Filters
 {
+    public const ORDERS = [
+        'newest' => 'Newest first',
+        'oldest' => 'Oldest first',
+        'highest' => 'Highest amount',
+        'lowest' => 'Lowest amount',
+    ];
+
     private function __construct(
         public string $from,
         public string $to,
         public string $department,
         public string $month,
+        public string $reference,
+        public string $sort,
         public int $page,
     ) {}
 
-    public static function read(array $input, array $departments, bool $allowMonth): self
+    public static function read(array $input, array $departments, bool $ledger): self
     {
         $from = self::text($input, 'from');
         $to = self::text($input, 'to');
@@ -38,7 +47,7 @@ final readonly class Filters
         if ($department !== '' && !isset($departments[$department])) {
             throw new InvalidArgumentException('Choose a known department.');
         }
-        $month = $allowMonth ? self::text($input, 'month') : '';
+        $month = $ledger ? self::text($input, 'month') : '';
         if ($month !== '' && !ReportingValues::validDate($month . '-01')) {
             throw new InvalidArgumentException('Choose a valid report month.');
         }
@@ -48,7 +57,22 @@ final readonly class Filters
             throw new InvalidArgumentException('Choose a valid page.');
         }
 
-        return new self($from, $to, $department, $month, (int) $page);
+        [$reference, $sort] = $ledger ? self::ledgerOptions($input) : ['', 'newest'];
+        return new self($from, $to, $department, $month, $reference, $sort, (int) $page);
+    }
+
+    private static function ledgerOptions(array $input): array
+    {
+        $reference = strtoupper(trim(self::text($input, 'reference')));
+        if ($reference !== '' && preg_match('/\A[A-Z0-9][A-Z0-9._-]{0,39}\z/', $reference) !== 1) {
+            throw new InvalidArgumentException('Enter a reference prefix using letters, digits, periods, underscores, or hyphens.');
+        }
+        $sort = self::text($input, 'sort', 'newest');
+        if (!isset(self::ORDERS[$sort])) {
+            throw new InvalidArgumentException('Choose a valid entry order.');
+        }
+
+        return [$reference, $sort];
     }
 
     public static function departments(PDO $database): array
@@ -78,6 +102,11 @@ final readonly class Filters
             $clauses[] = 'e.posted_date BETWEEN ? AND ?';
             array_push($parameters, $start, (new DateTimeImmutable($start))->format('Y-m-t'));
         }
+        if ($this->reference !== '') {
+            // The validated reference alphabet contains no GLOB wildcards.
+            $clauses[] = 'e.reference GLOB ?';
+            $parameters[] = $this->reference . '*';
+        }
 
         return [$clauses === [] ? '' : ' AND ' . implode(' AND ', $clauses), $parameters];
     }
@@ -85,7 +114,10 @@ final readonly class Filters
     public function query(): array
     {
         return array_filter(
-            ['from' => $this->from, 'to' => $this->to, 'department' => $this->department, 'month' => $this->month],
+            [
+                'from' => $this->from, 'to' => $this->to, 'department' => $this->department, 'month' => $this->month,
+                'reference' => $this->reference, 'sort' => $this->sort === 'newest' ? '' : $this->sort,
+            ],
             static fn (string $value): bool => $value !== '',
         );
     }

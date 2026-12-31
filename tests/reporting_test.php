@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use BusinessReporting\Database;
+use BusinessReporting\Reporting\Dashboard\Presentation;
 use BusinessReporting\Reporting\Export;
 use BusinessReporting\Reporting\Filters;
 use BusinessReporting\Reporting\Reconciliation;
@@ -11,6 +12,7 @@ use BusinessReporting\Reporting\Xlsx;
 
 require dirname(__DIR__) . '/src/Database.php';
 require dirname(__DIR__) . '/src/Reporting/ReportPage.php';
+require dirname(__DIR__) . '/src/Reporting/Dashboard/Presentation.php';
 require __DIR__ . '/http_support.php';
 
 function equals(mixed $expected, mixed $actual, string $label): void
@@ -49,6 +51,29 @@ $empty = Filters::read(['from' => '2026-01-01'], $departments, true);
 $groups = Reports::groups($database, $all);
 equals([8475, 4000], array_column($groups, 'cents'), 'Monthly department totals');
 equals(12475, array_sum(array_column($groups, 'cents')), 'Ledger baseline total');
+equals('2025-01-31', Reports::latestDate($database), 'Quick periods use the latest ledger date');
+equals(['from' => '2000-01-01', 'to' => '2000-01-03'], Presentation::periods('2000-01-03')['90 days to latest entry'], 'Rolling date range respects the supported date floor');
+equals(['from' => '2024-02-01', 'to' => '2024-02-29'], Presentation::periods('2024-02-08')['Latest month'], 'Latest month includes leap day');
+equals(
+    ['department' => 'OPS', 'reference' => 'R', 'sort' => 'highest', 'from' => '2025-01-01', 'to' => '2025-01-31'],
+    Presentation::periodParameters(
+        Filters::read(['month' => '2025-01', 'department' => 'OPS', 'reference' => 'r', 'sort' => 'highest'], $departments, true),
+        Presentation::periods('2025-01-31')['Latest month'],
+    ),
+    'Date presets clear the drilled month and keep the other filters',
+);
+equals(
+    [['name' => 'Sales', 'code' => 'SALES', 'cents' => -80], ['name' => 'Operations', 'code' => 'OPS', 'cents' => 60]],
+    Presentation::departments([
+        ['name' => 'Operations', 'code' => 'OPS', 'cents' => 100],
+        ['name' => 'Sales', 'code' => 'SALES', 'cents' => -80],
+        ['name' => 'Operations', 'code' => 'OPS', 'cents' => -40],
+    ]),
+    'Department comparison combines months without losing the sign',
+);
+foreach (['oldest' => ['A', 'B', 'C', 'E'], 'highest' => ['A', 'C', 'E', 'B'], 'lowest' => ['B', 'E', 'C', 'A']] as $sort => $expected) {
+    equals($expected, array_column(Reports::rows($database, Filters::read(['sort' => $sort], $departments, true), 50), 'reference'), 'Ledger sort ' . $sort);
+}
 equals(['B', 'A'], array_column(Reports::rows($database, $january, 50), 'reference'), 'Both inclusive date boundaries and department');
 equals(['A'], array_column(Reports::rows($database, $january, 1, 1), 'reference'), 'Stable report pagination');
 equals(['C'], array_column(Reports::rows($database, $drill, 50), 'reference'), 'Monthly drill-down');
@@ -67,6 +92,16 @@ $crossScope = Filters::read(['from' => '2025-02-01', 'department' => 'OPS'], $de
 equals([], Reconciliation::rows($database, $crossScope, 50), 'All predicates must match the same side');
 rejection(fn () => Filters::read(['from' => '2025-02-29'], $departments, true), InvalidArgumentException::class);
 rejection(fn () => Filters::read(['department' => ['OPS']], $departments, true), InvalidArgumentException::class);
+rejection(fn () => Filters::read(['reference' => '*'], $departments, true), InvalidArgumentException::class);
+rejection(fn () => Filters::read(['sort' => 'unknown'], $departments, true), InvalidArgumentException::class);
+
+$database->exec("INSERT INTO source_entries (batch_id, feed, reference, source_record, posted_date, department_id, amount_cents)
+    VALUES (1, 'ledger', 'TA1', 100, '2025-01-12', 1, 400), (1, 'ledger', 'T_1', 101, '2025-01-12', 1, 900),
+           (1, 'ledger', 'T_2', 102, '2025-01-12', 1, -300), (1, 'ledger', 'T_3', 103, '2025-01-12', 1, 900)");
+$search = Filters::read(['reference' => 't_', 'sort' => 'highest'], $departments, true);
+equals(['T_1', 'T_3', 'T_2'], array_column(Reports::rows($database, $search, 50), 'reference'), 'Literal underscore prefix and stable signed-amount sort');
+equals(1500, array_sum(array_column(Reports::groups($database, $search), 'cents')), 'Reference search also scopes dashboard totals');
+equals(['T_1', 'T_3', 'T_2'], array_column(array_slice(Export::sheets($database, $search, false)['Ledger detail'], 1), 0), 'Workbook uses the dashboard scope and order');
 
 $scratch = $argv[1];
 $detail = worksheet(Xlsx::build(Export::sheets($database, $drill, false)), $scratch . '/unit-ledger.zip', 'sheet2');

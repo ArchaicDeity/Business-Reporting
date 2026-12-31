@@ -12,9 +12,15 @@ Database::initialize(Database::connect($path));
 $before = hash_file('sha256', $path);
 
 withReportingServer($path, static function (string $url) use ($argv): void {
-    responseHas(request($url), 200, 'Business reports', '124.75', 'Monthly department totals', 'Ledger entries');
+    responseHas(request($url), 200, 'Business reports', '124.75', 'Monthly department totals', 'Ledger entries', 'Department totals',
+        'Latest ledger entry', 'Latest month', 'from=2025-01-01&amp;to=2025-01-31', '<details class="advanced-filters">', 'More filters');
     $filtered = $url . '?page=report&from=2025-01-11&to=2025-01-11&department=SALES';
     responseHas(request($filtered), 200, '40.00', 'Sales', 'Download Excel');
+    $searched = request($url . '?page=report&reference=c&sort=highest');
+    responseHas($searched, 200, '40.00', 'Highest amount', 'reference=C&amp;sort=highest', '<details class="advanced-filters" open>', '2 active');
+    verify(!str_contains($searched[1], '?page=entry&amp;id=1'), 'A non-matching reference appeared in the ledger detail.');
+    responseHas(request($url . '?page=report&reference=missing'), 200, 'No matching ledger entries');
+    responseHas(request($url . '?page=report&sort=incorrect'), 422, 'Choose a valid entry order');
     responseHas(request($url . '?page=entry&id=3'), 200, 'Source record C', 'Import batch', 'CSV record');
     responseHas(request($url . '?page=entry&id=9000'), 404, 'Entry not found');
     responseHas(request($url . '?page=report&from=2025-02-30'), 422, 'Enter valid dates');

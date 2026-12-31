@@ -6,7 +6,7 @@ A local PHP and SQLite application for fictional business reporting. Preview and
 
 ### Reporting dashboard
 
-![Dashboard with date and department filters, a $124.75 ledger total, and four drill-down entries](screenshots/dashboard.png)
+![Reporting dashboard showing a $124.75 ledger total, quick date ranges, More filters, and department totals](screenshots/dashboard.png)
 
 ### CSV import preview
 
@@ -84,7 +84,7 @@ Remove the conflicting B row and preview again to confirm one insert and skip on
 
 ## Reports and reconciliation
 
-Open the dashboard at `http://127.0.0.1:8080/`. Filter by date and department, open a monthly ledger group, or select a reference to inspect its source record. Reconciliation compares the saved ledger and statement feeds and shows differences or entries missing from one side. Download Excel from either view to export the current filters.
+Open the dashboard at `http://127.0.0.1:8080/`. Choose a quick date range or filter by date and department. Open **More filters** to search by reference prefix or change the sort order. Select a monthly ledger group or an individual reference to drill into the data. Reconciliation compares the saved ledger and statement feeds and shows differences or entries missing from one side. Download Excel from either view to export the current selection.
 
 For the seeded data, reconciliation shows one matched pair, two mismatches, one ledger-only entry, and one statement-only entry. Reference E has zero monetary variance but differs in date and department.
 

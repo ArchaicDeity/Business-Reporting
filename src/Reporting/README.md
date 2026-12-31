@@ -5,7 +5,8 @@
 ## Report scope
 
 - From and To dates are both inclusive. With no filters, all saved entries for the selected report are included.
-- Ledger reports group saved ledger records by calendar month and department. A group link narrows the detail and export to that month and department. Entries sort newest first, then by reference. Source links show the feed, amount, date, department, batch, and CSV record number.
+- The ledger dashboard shows the selected total, entry count, active department count, and signed department totals from the same monthly groups used for drill-down. Quick date ranges use the newest saved ledger date, including on historic demo data.
+- Ledger reports filter by date, department, and literal case-insensitive reference prefix. **More filters** contains the reference prefix and entry sort, and opens automatically when either is active. A group link narrows both the detail and export to that month and department. Entries default to newest first, with oldest-first and signed-amount orders also available. Ties use the reference for stable pagination. Source links show the feed, amount, date, department, batch, and CSV record number.
 - Reconciliation includes a pair if either side independently matches all selected filters. The other side remains visible even when its date or department is outside the filters. A missing side contributes zero to variance and is shown as missing. Variance is ledger minus statement in USD. Any difference in date, department or cents is a mismatch, even at zero variance.
 - Detail pages have 50 rows. Reconciliation sorts by reference. The dashboard and XLSX writer use integer cents for all totals.
 
