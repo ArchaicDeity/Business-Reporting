@@ -1,0 +1,24 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Run PHP and SQLite verification
+        run: |
+          docker run --rm --network none \
+            -v "$PWD:/app:ro" -w /app \
+            docker.io/library/php:8.3-cli-bookworm sh tests/test-baseline.sh
