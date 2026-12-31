@@ -2,6 +2,20 @@
 
 A local PHP and SQLite application for fictional business reporting. Preview and confirm ledger and statement imports, filter and drill into ledger totals, reconcile the two feeds, and download Excel workbooks.
 
+## Screenshots
+
+### Reporting dashboard
+
+![Dashboard with date and department filters, a $124.75 ledger total, and four drill-down entries](screenshots/dashboard.png)
+
+### CSV import preview
+
+![CSV preview showing one ready record, one exact duplicate, one conflict, and one invalid record with validation details](screenshots/import-preview.png)
+
+### Reconciliation
+
+![Ledger and statement comparison showing matched, mismatched, and missing records with a $23.00 net variance](screenshots/reconciliation.png)
+
 ## Setup
 
 Requires PHP 8.3 with `pdo_sqlite`, Phar, and XMLWriter, and SQLite 3.37 or later.
